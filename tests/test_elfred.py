@@ -147,6 +147,21 @@ class AgentTests(unittest.TestCase):
         self.assertTrue(any(n.startswith("Ugly Sweater") for n in names))
 
 
+class DeadlineRailTests(unittest.TestCase):
+    def test_voice_memo_gets_a_reminder_even_if_the_model_forgets(self):
+        class Brain(FakeBrain):
+            def write(self, system, user, max_tokens=500, temperature=0.6):
+                return '{"due_date": "%s", "message": "Buy Mum a red scarf"}' % FUTURE
+        ws = workshop(Brain([[("file_on_list", {"list": "workshop", "title": "Mum's scarf", "summary": "memo"})],
+                             [("finish", {})]]))
+        lay = ws.layout()
+        ws.box.add_file("memo.m4a", b"audio", lay["root"])
+        ws.sweep("t")
+        item = ws.store.items()[0]
+        self.assertEqual(item["reminder"]["due"], FUTURE)
+        self.assertIn(f"{FUTURE} \u00b7 Mum's scarf.m4a", ws.box.in_folder(lay["workshop"]))
+
+
 class ReaderTests(unittest.TestCase):
     def test_text_html_and_docx(self):
         self.assertEqual(reader.read("a.md", b"hello  elf")["text"], "hello elf")
