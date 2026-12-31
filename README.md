@@ -137,7 +137,7 @@ CLI: `python3 -m elfred sweep | report | ask "what do I owe this week?"`
 ```sh
 python3 -m unittest discover -s tests -v
 ```
-18 tests with in‑memory fakes for Box and Workers AI: full sweeps, rule‑of‑thumb fallback, injection containment,
+20 tests with in‑memory fakes for Box and Workers AI: full sweeps, rule‑of‑thumb fallback, injection containment,
 date validation, memory linking, reports, the web API (validation, rate limits, path traversal, local‑only routes).
 
 ## Project layout
