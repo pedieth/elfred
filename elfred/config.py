@@ -47,4 +47,4 @@ UPLOAD_EXT = TEXT_EXT | IMAGE_EXT | AUDIO_EXT | DOC_EXT
 PUBLIC_URL = os.environ.get("ELFRED_PUBLIC_URL", "")  # used to register the Box webhook
 BOX_WEBHOOK = os.environ.get("ELFRED_BOX_WEBHOOK") == "1"
 RECALL_MIN = float(os.environ.get("ELFRED_RECALL_MIN", "0.62"))   # bge-small cosine; unrelated text scores ~0.4-0.55
-RELATED_MIN = float(os.environ.get("ELFRED_RELATED_MIN", "0.74"))
+RELATED_MIN = float(os.environ.get("ELFRED_RELATED_MIN", "0.68"))

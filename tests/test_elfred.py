@@ -104,6 +104,8 @@ class AgentTests(unittest.TestCase):
         from elfred.agent import Letter
         L = Letter({"id": ws.box.add_file("a.txt", b"x", ws.layout()["root"]), "name": "a.txt"})
         past = (dt.date.today() - dt.timedelta(days=3)).isoformat()
+        self.assertIn("error", elf.t_remind(L, {"message": "Read wish list", "due_date": past}))  # not a bill
+        L.filed = {"list": "naughty", "due_date": "", "title": "Fine"}
         elf.t_remind(L, {"message": "Pay fine", "due_date": past})
         self.assertTrue(L.reminder["message"].startswith("OVERDUE"))
         self.assertEqual(L.reminder["due"], past)
