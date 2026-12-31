@@ -34,7 +34,8 @@ class Brain:
         if status != 200:
             raise BrainError(f"{model} -> {status} {str(data)[:200]}")
         if raw:
-            return data, headers.get("Content-Type", "")
+            ctype = next((v for k, v in headers.items() if k.lower() == "content-type"), "")
+            return data, ctype
         if isinstance(data, dict) and data.get("success") is False:
             raise BrainError(f"{model}: {data.get('errors')}")
         return data.get("result", data)
@@ -77,8 +78,8 @@ class Brain:
     def speak(self, text):
         data, ctype = self.run(config.VOICE_MODEL, {"text": text[:1900], "speaker": config.VOICE_SPEAKER},
                                raw=True)
-        if "audio" not in ctype:
-            raise BrainError(f"voice returned {ctype}")
+        if "audio" not in ctype and not data[:3] == b"ID3" and not data[:2] == b"\xff\xfb":
+            raise BrainError(f"voice returned {ctype or 'no audio'}: {data[:120]!r}")
         return data
 
     def knit(self, prompt):
