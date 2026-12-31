@@ -164,8 +164,11 @@ def make_handler(ws):
 
 
 def serve(ws):
-    ws.layout()
-    ws.ensure_webhook()
+    try:
+        ws.layout()
+        ws.ensure_webhook()
+    except Exception as e:  # keep the front door open; the next sweep retries
+        print("setup failed:", e, flush=True)
     ws.sweep_async("boot")
     print(f"Elfred listening on :{config.PORT}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", config.PORT), make_handler(ws)).serve_forever()

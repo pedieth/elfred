@@ -30,9 +30,9 @@ class Workshop:
         if all(k in lay for k in need):
             return lay
         root = self.box.ensure_folder(config.ROOT_NAME, "0")
-        lay = {"root": root, "reports": self.box.ensure_folder(f"\U0001F4FB {config.REPORTS_NAME}", root)}
+        lay = {"root": root, "reports": self.box.ensure_folder(config.REPORTS_NAME, root)}
         for key, name in config.LISTS.items():
-            lay[key] = self.box.ensure_folder(f"{config.EMOJI[key]} {name}", root)
+            lay[key] = self.box.ensure_folder(name, root)
         self.store.put("layout", lay)
         try:
             me = self.box.me()

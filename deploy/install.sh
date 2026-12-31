@@ -12,6 +12,6 @@ sprite-env services create http --dir "$APP" --http-port 8080 \
   --env "PYTHONUNBUFFERED=1" -- /bin/sh -lc 'exec python3 -m elfred serve'
 # Morning Elf Report: wake the Sprite, sweep, post Scroll + Elf Radio + Ugly Sweater to Box.
 sprite-env automation delete elf-report >/dev/null 2>&1 || true
-sprite-env automation create elf-report --cron "${REPORT_CRON:-30 4 * * *}" --wake --after sleep_if_woken \
+sprite-env automation create elf-report --cron "${REPORT_CRON:-30 4 * * *}" --exec --after sleep_if_woken \
   --timeout 600 -- /bin/sh -lc "cd $APP && CF_ACCOUNT_ID=$CF_ACCOUNT_ID python3 -m elfred report"
 sprite-env services list

@@ -9,6 +9,11 @@ class BoxError(RuntimeError):
     pass
 
 
+def bmp(text):
+    """Box rejects characters outside the Basic Multilingual Plane in some fields."""
+    return "".join(ch for ch in str(text) if ord(ch) <= 0xFFFF).strip()
+
+
 class Box:
     def __init__(self, base=None):
         self._base = base
@@ -27,6 +32,7 @@ class Box:
 
     # ---- folders
     def ensure_folder(self, name, parent_id):
+        name = bmp(name)
         status, data, _ = gateway.request("POST", self.base + "/2.0/folders",
                                           {"name": name, "parent": {"id": parent_id}})
         if status in (200, 201):
@@ -55,21 +61,29 @@ class Box:
         status, data, _ = gateway.request("PUT", self.base + f"/2.0/files/{file_id}", body)
         return status, data
 
+    def _emoji_safe(self, method, path, body, text_key):
+        """Try with emoji first (they make Elfred Elfred); retry BMP-only if Box refuses."""
+        try:
+            return self.call(method, path, body)
+        except BoxError as e:
+            if " 400 " not in str(e):
+                raise
+            body = dict(body, **{text_key: bmp(body[text_key])})
+            return self.call(method, path, body)
+
     def annotate(self, file_id, description=None, tags=None):
-        body = {}
-        if description is not None:
-            body["description"] = description[:256]
+        body = {"description": (description or "")[:256]}
         if tags is not None:
-            body["tags"] = tags[:10]
-        return self.call("PUT", f"/2.0/files/{file_id}?fields=id", body)
+            body["tags"] = [bmp(t) for t in tags[:10] if bmp(t)]
+        return self._emoji_safe("PUT", f"/2.0/files/{file_id}?fields=id", body, "description")
 
     def comment(self, file_id, message):
-        return self.call("POST", "/2.0/comments", {"item": {"type": "file", "id": file_id},
-                                                   "message": message[:1000]})
+        return self._emoji_safe("POST", "/2.0/comments", {"item": {"type": "file", "id": file_id},
+                                                          "message": message[:1000]}, "message")
 
     def task(self, file_id, message, due_at_iso, assignee_id=None):
-        t = self.call("POST", "/2.0/tasks", {"item": {"type": "file", "id": file_id}, "action": "complete",
-                                             "message": message[:250], "due_at": due_at_iso})
+        t = self._emoji_safe("POST", "/2.0/tasks", {"item": {"type": "file", "id": file_id}, "action": "complete",
+                                                    "message": message[:250], "due_at": due_at_iso}, "message")
         if assignee_id:
             self.call("POST", "/2.0/task_assignments", {"task": {"type": "task", "id": t["id"]},
                                                         "assign_to": {"id": assignee_id}})
@@ -78,7 +92,7 @@ class Box:
     def upload(self, name, content, parent_id, replace_file_id=None):
         """Multipart upload; Box wants the attributes part before the file part."""
         boundary = "elfred" + uuid.uuid4().hex
-        attrs = json.dumps({"name": name, "parent": {"id": parent_id}})
+        attrs = json.dumps({"name": bmp(name), "parent": {"id": parent_id}})
         body = b"".join([
             f"--{boundary}\r\nContent-Disposition: form-data; name=\"attributes\"\r\n\r\n{attrs}\r\n".encode(),
             f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"f\"\r\n"
