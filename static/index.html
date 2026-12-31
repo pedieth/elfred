@@ -43,7 +43,7 @@ main{max-width:1180px;margin:0 auto;padding:18px 14px 60px}
   background:radial-gradient(circle at 35% 35%,#fff,#ddd 60%,#bbb);box-shadow:0 4px 0 rgba(0,0,0,.3)}
 .grid{display:grid;grid-template-columns:1.2fr .8fr;gap:22px}
 @media(max-width:860px){.grid{grid-template-columns:1fr}}
-.drop{border:5px dashed var(--green);border-radius:20px;padding:26px;text-align:center;background:
+.drop{display:block;border:5px dashed var(--green);border-radius:20px;padding:26px;text-align:center;background:
   repeating-linear-gradient(45deg,#fff 0 14px,#f2fff4 14px 28px);cursor:pointer;transition:transform .15s}
 .drop:hover,.drop.over{transform:scale(1.02) rotate(-.5deg);background:#fffbe0}
 .drop b{font-size:22px;color:var(--green)}
@@ -54,6 +54,8 @@ button,.btn{font-family:inherit;font-size:16px;font-weight:bold;border:4px solid
 button:active{transform:translate(4px,4px);box-shadow:1px 1px 0 #000}
 .b-red{background:var(--red);color:#fff}.b-green{background:var(--green);color:#fff}.b-gold{background:var(--gold);color:var(--ink)}
 button:disabled{opacity:.5;cursor:wait}
+.next{margin-top:16px;background:#000;color:var(--gold);border-radius:16px;padding:12px 14px;border:4px solid var(--gold);font-size:17px}
+.next b{color:#fff}
 .elf{display:flex;gap:14px;align-items:flex-start}
 .elf .face{font-size:64px;line-height:1;animation:bob 1.6s ease-in-out infinite}
 @keyframes bob{50%{transform:translateY(-6px) rotate(4deg)}}
@@ -136,6 +138,7 @@ footer a{color:var(--gold)}
         <button class="b-gold" id="wake">🔔 Wake Elfred</button>
         <button class="b-red" id="radio">📻 Morning Elf Report</button>
       </div>
+      <div class="next" id="next">🧨 Next coal deadline: none yet. Feed me a bill!</div>
     </section>
     <section class="panel"><span class="pom"></span>
       <h2>🧝 Elfred says</h2>
@@ -211,6 +214,11 @@ function render(s){
   for(const k of ["naughty","nice","workshop"]){
     const items=s.items.filter(i=>i.list===k);
     $("#l-"+k).innerHTML=items.length?items.map(card).join(""):`<div class="empty">${{naughty:"Nothing naughty. Suspicious.",nice:"No nice things yet.",workshop:"Workbench is clear."}[k]}</div>`}
+  const due=s.items.filter(i=>i.reminder).sort((a,b)=>a.reminder.due.localeCompare(b.reminder.due));
+  const today=new Date().toISOString().slice(0,10);
+  const up=due.find(i=>i.reminder.due>=today)||due[0];
+  if(up){const days=Math.round((new Date(up.reminder.due)-new Date(today))/864e5);
+    $("#next").innerHTML=`🧨 Next deadline: <b>${esc(up.title)}</b>${up.amount?" · "+esc(up.amount):""} · ${days<0?"<b>overdue!</b>":days===0?"<b>today!</b>":"in <b>"+days+" day"+(days===1?"":"s")+"</b>"} <small>(${due.length} reminder${due.length===1?"":"s"} in Elfred Reminders.ics)</small>`}
   $("#counts").textContent=`🪨 ${s.counts.naughty} · 🎁 ${s.counts.nice} · 🔨 ${s.counts.workshop}`;
   if(s.report){ if(s.report.image) $("#sweater").src=s.report.image+"?t="+Math.round(s.report.at);
     $("#script").textContent=s.report.script||"(Elf Radio was hoarse)";

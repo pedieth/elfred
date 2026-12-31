@@ -37,7 +37,7 @@ def shake(comment):
     made = _cli("create", "--comment", (PREFIX + comment)[:200], timeout=120)
     try:
         for old in _mine()[config.SNOWGLOBES_KEPT:]:
-            _cli("delete", old["id"])
+            _cli("delete", old["local_id"] or old["id"])
     except Exception:
         pass
     return made
