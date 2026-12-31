@@ -87,6 +87,9 @@ class AgentTests(unittest.TestCase):
         filed = [c for c in ws.box.calls if c[0] == "upload" and c[2] in (lay["nice"], lay["naughty"], lay["workshop"])]
         self.assertEqual(len(filed), 1)                                       # second file_on_list refused
         self.assertEqual(filed[0][2], lay["nice"])
+        steps = [st["msg"] for st in ws.store.items()[0]["steps"]]
+        self.assertTrue(any("Tinsel detector" in m for m in steps))
+        self.assertIn("tinsel detector", json.dumps(brain.seen[0]).lower())
 
     def test_invalid_list_and_dates_are_rejected(self):
         ws = workshop(FakeBrain())
