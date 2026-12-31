@@ -162,6 +162,25 @@ class DeadlineRailTests(unittest.TestCase):
         self.assertIn(f"{FUTURE} \u00b7 Mum's scarf.m4a", ws.box.in_folder(lay["workshop"]))
 
 
+class HelperTests(unittest.TestCase):
+    def test_amount_due_prefers_the_labelled_total(self):
+        from elfred.agent import amount_due
+        self.assertEqual(amount_due("Energy $71.36 Taxes $12.84 Amount due: $84.20"), "$84.20")
+        self.assertEqual(amount_due("Amount now due: EUR 60.00, then EUR 90.00"), "EUR 60.00")
+        self.assertEqual(amount_due("a $5.00 tip and a $120.00 dinner"), "$120.00")
+
+    def test_year_boundary_dates_roll_forward(self):
+        ws = workshop(FakeBrain())
+        from elfred.agent import Letter
+        elf = Elfred(ws.box, ws.brain, ws.store, ws.layout())
+        L = Letter({"id": "x", "name": "memo.m4a"})
+        L.text = "remind me before January 18th"
+        last_year = dt.date.today().replace(month=1, day=18) if dt.date.today() > dt.date.today().replace(month=1, day=20) \
+            else dt.date.today().replace(year=dt.date.today().year - 1, month=1, day=18)
+        elf.t_remind(L, {"message": "scarf", "due_date": last_year.isoformat()})
+        self.assertGreaterEqual(L.reminder["due"], dt.date.today().isoformat())
+
+
 class ReaderTests(unittest.TestCase):
     def test_text_html_and_docx(self):
         self.assertEqual(reader.read("a.md", b"hello  elf")["text"], "hello elf")
