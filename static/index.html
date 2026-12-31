@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elfred · the elf who lives in your Box</title>
+<meta name="description" content="Elfred is a personal paperwork agent on a Fly.io Sprite. Drop anything into your Box North Pole Inbox and he reads it, files it, sets reminders, and reports on Elf Radio.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧝</text></svg>">
+<style>
+:root{--red:#c8102e;--green:#0b6b2e;--gold:#ffd23f;--cream:#fff6e0;--ink:#2a0d0d;--snow:#fff}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:"Comic Sans MS","Comic Neue","Chalkboard SE",cursive,sans-serif;color:var(--ink);
+  background-color:var(--red);
+  background-image:
+   linear-gradient(135deg,var(--green) 25%,transparent 25%),linear-gradient(225deg,var(--green) 25%,transparent 25%),
+   linear-gradient(315deg,var(--green) 25%,transparent 25%),linear-gradient(45deg,var(--green) 25%,transparent 25%);
+  background-size:44px 44px;background-position:0 0,0 0,22px 22px,22px 22px;min-height:100vh}
+/* knit stripes */
+.stripe{height:34px;background:repeating-linear-gradient(90deg,var(--snow) 0 17px,var(--red) 17px 34px);
+  border-top:6px dotted var(--gold);border-bottom:6px dotted var(--gold);position:relative}
+.stripe:after{content:"❄ ✦ ❄ ✦ ❄ ✦ ❄ ✦ ❄ ✦ ❄ ✦ ❄ ✦ ❄ ✦ ❄ ✦ ❄ ✦ ❄ ✦ ❄ ✦ ❄ ✦ ❄ ✦ ❄ ✦ ❄ ✦ ❄ ✦ ❄";position:absolute;inset:0;
+  color:var(--green);font-size:20px;line-height:34px;white-space:nowrap;overflow:hidden;letter-spacing:6px;text-shadow:0 0 2px #fff}
+.lights{display:flex;justify-content:space-around;padding:4px 0 0;background:#111;border-bottom:3px solid #333}
+.lights i{width:14px;height:20px;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;display:block;margin-top:6px;
+  animation:blink 1s infinite alternate}
+.lights i:nth-child(4n+1){background:#ff2e2e;--c:#ff2e2e}.lights i:nth-child(4n+2){background:#2eff5a;--c:#2eff5a;animation-delay:.25s}
+.lights i:nth-child(4n+3){background:#2ea8ff;--c:#2ea8ff;animation-delay:.5s}.lights i:nth-child(4n){background:#ffd23f;--c:#ffd23f;animation-delay:.75s}
+@keyframes blink{from{opacity:.25;box-shadow:none}to{opacity:1;box-shadow:0 0 14px 4px var(--c)}}
+header{text-align:center;padding:18px 12px 8px;color:var(--snow)}
+h1{font-size:clamp(38px,7vw,74px);margin:0;letter-spacing:2px;
+  text-shadow:4px 4px 0 var(--green),8px 8px 0 var(--gold),12px 12px 0 #000;transform:rotate(-2deg)}
+h1 .star{display:inline-block;animation:spin 3s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tag{font-size:clamp(16px,2.4vw,22px);background:var(--gold);color:var(--ink);display:inline-block;padding:6px 14px;
+  border:4px dashed var(--red);border-radius:14px;transform:rotate(1deg);margin-top:14px;box-shadow:6px 6px 0 #000}
+marquee{background:#000;color:var(--gold);font-size:18px;padding:6px 0;border-top:3px solid var(--gold);border-bottom:3px solid var(--gold)}
+main{max-width:1180px;margin:0 auto;padding:18px 14px 60px}
+.panel{background:var(--cream);border:6px solid var(--snow);outline:6px dashed var(--red);outline-offset:-14px;
+  border-radius:26px;padding:22px;box-shadow:10px 10px 0 rgba(0,0,0,.55);margin:22px 0;position:relative}
+.panel h2{margin:0 0 12px;font-size:26px;color:var(--red);text-shadow:2px 2px 0 var(--gold)}
+.pom{position:absolute;top:-22px;right:28px;width:44px;height:44px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff,#ddd 60%,#bbb);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.grid{display:grid;grid-template-columns:1.2fr .8fr;gap:22px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.drop{border:5px dashed var(--green);border-radius:20px;padding:26px;text-align:center;background:
+  repeating-linear-gradient(45deg,#fff 0 14px,#f2fff4 14px 28px);cursor:pointer;transition:transform .15s}
+.drop:hover,.drop.over{transform:scale(1.02) rotate(-.5deg);background:#fffbe0}
+.drop b{font-size:22px;color:var(--green)}
+.drop small{display:block;margin-top:6px;opacity:.8}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+button,.btn{font-family:inherit;font-size:16px;font-weight:bold;border:4px solid #000;border-radius:14px;padding:10px 16px;
+  cursor:pointer;box-shadow:5px 5px 0 #000;transition:transform .1s,box-shadow .1s}
+button:active{transform:translate(4px,4px);box-shadow:1px 1px 0 #000}
+.b-red{background:var(--red);color:#fff}.b-green{background:var(--green);color:#fff}.b-gold{background:var(--gold);color:var(--ink)}
+button:disabled{opacity:.5;cursor:wait}
+.elf{display:flex;gap:14px;align-items:flex-start}
+.elf .face{font-size:64px;line-height:1;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px) rotate(4deg)}}
+.bubble{background:#fff;border:4px solid #000;border-radius:18px;padding:12px 14px;flex:1;position:relative;min-height:62px}
+.bubble:before{content:"";position:absolute;left:-16px;top:18px;border:8px solid transparent;border-right-color:#000}
+.busy{color:var(--green);font-weight:bold}
+.feed{list-style:none;margin:0;padding:0;max-height:320px;overflow:auto}
+.feed li{padding:7px 10px;border-bottom:2px dotted #e0c8a0;animation:pop .35s}
+.feed li time{opacity:.55;font-size:12px;margin-right:6px}
+@keyframes pop{from{transform:scale(.9);background:#fffbb0}to{transform:none}}
+.lists{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media(max-width:860px){.lists{grid-template-columns:1fr}}
+.col{border-radius:20px;padding:12px;border:4px solid #000;min-height:160px}
+.col h3{margin:0 0 8px;font-size:22px;text-align:center;color:#fff;text-shadow:2px 2px 0 #000}
+.c-naughty{background:repeating-linear-gradient(-45deg,#3a3a3a 0 18px,#2a2a2a 18px 36px)}
+.c-nice{background:repeating-linear-gradient(-45deg,#d11d3a 0 18px,#b0102a 18px 36px)}
+.c-workshop{background:repeating-linear-gradient(-45deg,#127a3a 0 18px,#0b602c 18px 36px)}
+.card{background:var(--cream);border:3px solid #000;border-radius:14px;padding:10px 12px;margin:10px 0;position:relative;
+  box-shadow:4px 4px 0 rgba(0,0,0,.5);transform:rotate(var(--r,0deg));cursor:pointer}
+.card:hover{transform:rotate(0) scale(1.02)}
+.card h4{margin:0 0 4px;font-size:17px}
+.card .meta{font-size:13px;display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}
+.chip{background:var(--gold);border:2px solid #000;border-radius:999px;padding:1px 8px;font-weight:bold}
+.chip.due{background:#ff8f8f}.chip.task{background:#bdf5c9}.chip.rel{background:#cde3ff}
+.stamp{position:absolute;right:8px;top:6px;font-size:12px;font-weight:bold;border:3px solid;border-radius:8px;padding:0 6px;
+  transform:rotate(12deg);opacity:.85}
+.c-naughty .stamp{color:#555;border-color:#555}.c-nice .stamp{color:var(--red);border-color:var(--red)}
+.c-workshop .stamp{color:var(--green);border-color:var(--green)}
+.verdict{font-style:italic;font-size:14px;margin-top:6px}
+.trail{display:none;margin-top:8px;border-top:2px dashed #caa;padding-top:6px;font-size:13px}
+.card.open .trail{display:block}
+.trail div{margin:3px 0}
+.empty{color:#fff;text-align:center;opacity:.85;padding:18px 6px}
+.radio{display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}
+@media(max-width:760px){.radio{grid-template-columns:1fr}}
+.radio img{width:100%;border:6px solid #000;border-radius:18px;box-shadow:6px 6px 0 var(--gold);background:#eee}
+.script{background:#000;color:#7CFF8A;font-family:"Courier New",monospace;padding:14px;border-radius:12px;min-height:90px;
+  white-space:pre-wrap}
+audio{width:100%;margin-top:10px}
+.ask{display:flex;gap:10px}
+.ask input{flex:1;font-family:inherit;font-size:17px;padding:10px 12px;border:4px solid #000;border-radius:14px}
+.answer{margin-top:12px}
+.globes{display:flex;gap:10px;flex-wrap:wrap}
+.globe{background:radial-gradient(circle at 40% 30%,#fff,#cfe9ff 55%,#8ec2f0);border:3px solid #000;border-radius:50% 50% 14px 14px;
+  width:120px;padding:18px 8px 10px;text-align:center;font-size:12px}
+.globe b{display:block;font-size:22px}
+.how{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+@media(max-width:860px){.how{grid-template-columns:1fr 1fr}}
+.how div{background:#fff;border:3px solid #000;border-radius:16px;padding:12px;text-align:center}
+.how b{display:block;font-size:30px}
+footer{text-align:center;color:#fff;padding:20px;text-shadow:2px 2px 0 #000}
+footer a{color:var(--gold)}
+#snow{position:fixed;inset:0;pointer-events:none;z-index:5}
+.sweater-btn{position:fixed;right:14px;bottom:14px;z-index:6}
+.toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);background:var(--gold);border:4px solid #000;border-radius:14px;
+  padding:10px 16px;font-weight:bold;z-index:9;box-shadow:5px 5px 0 #000;display:none}
+</style>
+</head>
+<body>
+<canvas id="snow"></canvas>
+<div class="toast" id="toast"></div>
+<div class="lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<header>
+  <h1><span class="star">⭐</span> ELFRED <span class="star">⭐</span></h1>
+  <div class="tag">🧝 Head Elf of Paperwork (Third Class) · lives on a Fly.io Sprite · works in your Box</div>
+</header>
+<marquee scrollamount="7">🎄 DROP ANYTHING IN YOUR BOX "NORTH POLE INBOX" 🎄 a crumpled receipt 📸 a voice memo 🎙️ a scary PDF 📄 ✦ ELFRED WAKES UP, READS IT, FILES IT, SETS BOX REMINDERS ✦ NO API KEY EVER TOUCHES THIS SPRITE (SPRITES CONNECTORS!) ✦ 🔔 HO HO HO 🔔</marquee>
+<div class="stripe" aria-hidden="true"></div>
+<main>
+  <div class="grid">
+    <section class="panel"><span class="pom"></span>
+      <h2>📮 Post a letter to the North Pole</h2>
+      <label class="drop" id="drop">
+        <input type="file" id="file" hidden accept=".txt,.md,.csv,.eml,.html,.pdf,.docx,.png,.jpg,.jpeg,.webp,.mp3,.m4a,.wav,.ogg,.webm">
+        <b>Drop a bill, receipt photo, wish list or voice memo</b>
+        <small>…or drop it straight into Box › North Pole Inbox from your phone. Box rings the Sprite's doorbell and Elfred wakes instantly.</small>
+      </label>
+      <div class="btns">
+        <button class="b-green" id="record">🎙️ Leave Elfred a voice memo</button>
+        <button class="b-gold" id="wake">🔔 Wake Elfred</button>
+        <button class="b-red" id="radio">📻 Morning Elf Report</button>
+      </div>
+    </section>
+    <section class="panel"><span class="pom"></span>
+      <h2>🧝 Elfred says</h2>
+      <div class="elf"><div class="face">🧝</div><div class="bubble" id="bubble">Ho ho hello! I'm Elfred. Give me your paperwork and nobody gets coal.</div></div>
+      <ul class="feed" id="feed"></ul>
+    </section>
+  </div>
+
+  <section class="panel"><span class="pom"></span>
+    <h2>📜 The Lists <small id="counts" style="font-size:16px;color:var(--ink)"></small></h2>
+    <div class="lists">
+      <div class="col c-naughty"><h3>🪨 Naughty</h3><div id="l-naughty"></div></div>
+      <div class="col c-nice"><h3>🎁 Nice</h3><div id="l-nice"></div></div>
+      <div class="col c-workshop"><h3>🔨 Workshop</h3><div id="l-workshop"></div></div>
+    </div>
+    <p style="font-size:13px;margin:10px 0 0">Tap a card to see Elfred's thought trail: every tool he called, in order.</p>
+  </section>
+
+  <section class="panel"><span class="pom"></span>
+    <h2>📻 Elf Radio &amp; the Ugly Sweater of the Day</h2>
+    <div class="radio">
+      <div><img id="sweater" alt="Today's ugly sweater, knitted by Elfred from your paperwork" src="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 300'><rect width='300' height='300' fill='%23c8102e'/><text x='150' y='160' font-size='80' text-anchor='middle'>🧶</text></svg>"></div>
+      <div>
+        <div class="script" id="script">No broadcast yet. Press “Morning Elf Report” and Elfred will read your day aloud (Deepgram Aura-2) and knit a sweater out of your bills (FLUX.1).</div>
+        <audio id="audio" controls hidden></audio>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel"><span class="pom"></span>
+    <h2>❓ Ask Elfred</h2>
+    <form class="ask" id="askf"><input id="q" maxlength="300" placeholder="What do I owe before the 10th? Did I already buy Mum's gift?"><button class="b-red">Ask</button></form>
+    <div class="elf answer" id="answerbox" hidden><div class="face" style="font-size:40px">🧝</div><div class="bubble" id="answer"></div></div>
+  </section>
+
+  <section class="panel"><span class="pom"></span>
+    <h2>🔮 Snow globes</h2>
+    <p style="margin-top:0">Before he touches anything, Elfred shakes a snow globe: a <b>Sprite checkpoint</b> of the whole machine. Any sweep can be undone with one restore.</p>
+    <div class="globes" id="globes"></div>
+  </section>
+
+  <section class="panel"><span class="pom"></span>
+    <h2>🛷 How Elfred works</h2>
+    <div class="how">
+      <div><b>📥</b>A letter lands in Box. The Box webhook wakes the sleeping Sprite in about a second.</div>
+      <div><b>🧠</b>A tool-calling agent (Llama 4 Scout, which can also <i>see</i>) recalls related letters, files it, sets a Box task, leaves a verdict.</div>
+      <div><b>🔐</b>Box and Workers AI are <b>Sprites connectors</b>: the keys stay in Fly.io, never on the Sprite.</div>
+      <div><b>📻</b>Every morning a Sprite automation wakes him to post the Scroll, Elf Radio and a fresh ugly sweater to Box.</div>
+    </div>
+  </section>
+</main>
+<div class="stripe" aria-hidden="true"></div>
+<footer>Made for Fly.io Hack-mas 2026 · <a href="https://github.com/pedieth/elfred">source on GitHub</a> · Elfred is not responsible for coal.</footer>
+<button class="b-gold sweater-btn" id="jingle" title="Play a jingle">🔔 Jingle</button>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let lastEvent=0, open=new Set();
+function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",3500)}
+function ago(ts){const s=Math.max(1,Math.round(Date.now()/1000-ts));return s<60?s+"s":s<3600?Math.round(s/60)+"m":Math.round(s/3600)+"h"}
+function card(i,n){
+  const chips=[i.amount&&`<span class="chip">💰 ${esc(i.amount)}</span>`,i.due_date&&`<span class="chip due">📅 ${esc(i.due_date)}</span>`,
+    i.task_id&&`<span class="chip task">⏰ Box task</span>`,(i.related||[]).length&&`<span class="chip rel">🔗 seen before</span>`,
+    `<span class="chip">${{photo:"📸",voice:"🎙️",pdf:"📄",doc:"📝",text:"✉️"}[i.kind]||"📦"} ${esc(i.kind)}</span>`].filter(Boolean).join("");
+  const trail=(i.steps||[]).map(s=>`<div>${esc(s.icon)} ${esc(s.msg)}</div>`).join("");
+  const r=((n*37)%5-2)*0.8;
+  return `<div class="card ${open.has(i.file_id)?"open":""}" style="--r:${r}deg" data-id="${esc(i.file_id)}">
+   <span class="stamp">${{naughty:"COAL",nice:"NICE!",workshop:"TO DO"}[i.list]}</span>
+   <h4>${esc(i.title)}</h4><div class="meta">${chips}</div>
+   <div>${esc(i.summary)}</div><div class="verdict">“${esc(i.verdict)}”</div>
+   <div class="trail"><b>Thought trail</b> (${esc(i.brain)}) · ${esc(i.name)}${trail}</div></div>`}
+function render(s){
+  for(const k of ["naughty","nice","workshop"]){
+    const items=s.items.filter(i=>i.list===k);
+    $("#l-"+k).innerHTML=items.length?items.map(card).join(""):`<div class="empty">${{naughty:"Nothing naughty. Suspicious.",nice:"No nice things yet.",workshop:"Workbench is clear."}[k]}</div>`}
+  $("#counts").textContent=`🪨 ${s.counts.naughty} · 🎁 ${s.counts.nice} · 🔨 ${s.counts.workshop}`;
+  if(s.report){ if(s.report.image) $("#sweater").src=s.report.image+"?t="+Math.round(s.report.at);
+    $("#script").textContent=s.report.script||"(Elf Radio was hoarse)";
+    if(s.report.audio){const a=$("#audio");const src=s.report.audio;if(!a.src.endsWith(src)){a.src=src}a.hidden=false}}
+  $("#globes").innerHTML=(s.snowglobes||[]).length?s.snowglobes.map(g=>`<div class="globe"><b>🔮</b>${esc(g.comment)}<br><small>${esc(String(g.at||"").slice(0,16).replace("T"," "))}</small></div>`).join(""):"<i>No snow globes yet: they appear after the first sweep.</i>";
+  feed(s.events,true); busy(s.busy)}
+function feed(evts,reset){
+  if(!evts||!evts.length)return;
+  const ul=$("#feed");
+  const fresh=evts.filter(e=>e.id>lastEvent).reverse();
+  if(reset&&!lastEvent) ul.innerHTML="";
+  for(const e of fresh){const li=document.createElement("li");li.innerHTML=`<time>${ago(e.at)} ago</time>${esc(e.msg)}`;ul.prepend(li);
+    if(lastEvent) say(e.msg); if(e.kind==="filed"||e.kind==="report") refresh()}
+  lastEvent=Math.max(lastEvent,...evts.map(e=>e.id))}
+function say(t){$("#bubble").textContent=t}
+function busy(b){if(b) $("#bubble").innerHTML=`<span class="busy">✨ busy ${esc(b)}…</span>`}
+let refreshing=false;
+async function refresh(){if(refreshing)return;refreshing=true;try{const r=await fetch("/api/state");render(await r.json())}finally{refreshing=false}}
+async function poll(){try{const r=await fetch("/api/events?after="+lastEvent);const d=await r.json();feed(d.events);busy(d.busy)}catch(e){}}
+async function post(url,body){const r=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body||{})});
+  const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Elfred tripped over tinsel");return d}
+async function sendFile(f){
+  if(f.size>3e6){toast("Letters must be under 3 MB");return}
+  const b64=await new Promise(res=>{const fr=new FileReader();fr.onload=()=>res(fr.result.split(",")[1]);fr.readAsDataURL(f)});
+  say("📮 Posting “"+f.name+"” into Box…");
+  try{await post("/api/letter",{name:f.name,b64});toast("Posted to Box! Watch Elfred work →")}catch(e){toast(e.message)}}
+const drop=$("#drop");
+$("#file").onchange=e=>e.target.files[0]&&sendFile(e.target.files[0]);
+["dragenter","dragover"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add("over")}));
+["dragleave","drop"].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove("over")}));
+drop.addEventListener("drop",e=>e.dataTransfer.files[0]&&sendFile(e.dataTransfer.files[0]));
+$("#wake").onclick=async()=>{try{const d=await post("/api/wake");toast(d.started?"🔔 Elfred is checking the inbox":d.note)}catch(e){toast(e.message)}};
+$("#radio").onclick=async()=>{try{await post("/api/report");toast("📻 Elfred is warming up his voice and his knitting needles…")}catch(e){toast(e.message)}};
+document.addEventListener("click",e=>{const c=e.target.closest(".card");if(!c)return;const id=c.dataset.id;open.has(id)?open.delete(id):open.add(id);c.classList.toggle("open")});
+$("#askf").onsubmit=async e=>{e.preventDefault();const q=$("#q").value.trim();if(!q)return;$("#answerbox").hidden=false;$("#answer").textContent="🤔 rummaging through Box…";
+  try{const d=await post("/api/ask",{q});$("#answer").textContent=d.answer}catch(err){$("#answer").textContent=err.message}};
+// voice memo
+let rec=null,chunks=[];
+$("#record").onclick=async()=>{
+  if(rec&&rec.state==="recording"){rec.stop();return}
+  try{const st=await navigator.mediaDevices.getUserMedia({audio:true});rec=new MediaRecorder(st);chunks=[];
+    rec.ondataavailable=e=>chunks.push(e.data);
+    rec.onstop=()=>{st.getTracks().forEach(t=>t.stop());$("#record").textContent="🎙️ Leave Elfred a voice memo";
+      const type=rec.mimeType||"audio/webm";const ext=type.includes("mp4")?"m4a":type.includes("ogg")?"ogg":"webm";
+      sendFile(new File(chunks,`voice memo ${new Date().toISOString().slice(0,16).replace(/[T:]/g,"-")}.${ext}`,{type}))};
+    rec.start();$("#record").textContent="⏹️ Stop & send to Elfred";toast("Recording… tell Elfred what to remember")}
+  catch(e){toast("No microphone available")}};
+// jingle bells, played badly on purpose
+$("#jingle").onclick=()=>{const A=new (window.AudioContext||window.webkitAudioContext)();
+  const E=659,G=784,C=523,D=587,F=698;const n=[E,E,E,0,E,E,E,0,E,G,C,D,E,0,0,0,F,F,F,F,F,E,E,E,E,D,D,E,D,0,G];
+  n.forEach((f,i)=>{if(!f)return;const o=A.createOscillator(),g=A.createGain();o.type="square";o.frequency.value=f*(1+(Math.random()-.5)*.03);
+    g.gain.setValueAtTime(.12,A.currentTime+i*.18);g.gain.exponentialRampToValueAtTime(.001,A.currentTime+i*.18+.16);
+    o.connect(g).connect(A.destination);o.start(A.currentTime+i*.18);o.stop(A.currentTime+i*.18+.17)})};
+// snow
+const cv=$("#snow"),cx=cv.getContext("2d");let flakes=[];
+function size(){cv.width=innerWidth;cv.height=innerHeight;flakes=Array.from({length:Math.min(140,innerWidth/8)},()=>({x:Math.random()*cv.width,y:Math.random()*cv.height,r:1+Math.random()*3,s:.4+Math.random()*1.2}))}
+size();addEventListener("resize",size);
+(function snow(){cx.clearRect(0,0,cv.width,cv.height);cx.fillStyle="rgba(255,255,255,.9)";
+  for(const f of flakes){f.y+=f.s;f.x+=Math.sin(f.y/30)*.5;if(f.y>cv.height){f.y=-5;f.x=Math.random()*cv.width}cx.beginPath();cx.arc(f.x,f.y,f.r,0,7);cx.fill()}
+  if(!matchMedia("(prefers-reduced-motion: reduce)").matches)requestAnimationFrame(snow)})();
+refresh();setInterval(poll,2500);setInterval(refresh,20000);
+</script>
+</body>
+</html>
