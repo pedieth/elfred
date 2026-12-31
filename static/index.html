@@ -215,7 +215,7 @@ function render(s){
   if(s.report){ if(s.report.image) $("#sweater").src=s.report.image+"?t="+Math.round(s.report.at);
     $("#script").textContent=s.report.script||"(Elf Radio was hoarse)";
     if(s.report.audio){const a=$("#audio");const src=s.report.audio;if(!a.src.endsWith(src)){a.src=src}a.hidden=false}}
-  $("#globes").innerHTML=(s.snowglobes||[]).length?s.snowglobes.map(g=>`<div class="globe"><b>🔮</b>${esc(g.comment)}<br><small>${esc(String(g.at||"").slice(0,16).replace("T"," "))}</small></div>`).join(""):"<i>No snow globes yet: they appear after the first sweep.</i>";
+  $("#globes").innerHTML=(s.snowglobes||[]).length?s.snowglobes.map(g=>`<div class="globe"><b>🔮</b>${esc(g.comment)}<br><small>${esc(g.id)} · ${g.at_ms?new Date(g.at_ms).toLocaleString([], {month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"}):""}</small></div>`).join(""):"<i>No snow globes yet: they appear after the first sweep.</i>";
   feed(s.events,true); busy(s.busy)}
 function feed(evts,reset){
   if(!evts||!evts.length)return;
