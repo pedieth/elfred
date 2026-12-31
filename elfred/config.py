@@ -23,6 +23,7 @@ LISTS = {"naughty": "Naughty List", "nice": "Nice List", "workshop": "Workshop"}
 EMOJI = {"naughty": "\U0001FAA8", "nice": "\U0001F381", "workshop": "\U0001F528"}
 REPORTS_NAME = "Elf Reports"
 SCROLL_NAME = "Elfred's Scroll.md"
+ICS_NAME = "Elfred Reminders.ics"
 
 # Limits that keep a public demo cheap and safe.
 MAX_READ_BYTES = 8 * 1024 * 1024

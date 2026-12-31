@@ -17,7 +17,7 @@ from .reader import ext_of
 
 STATIC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static")
 PUBLIC_ITEM = ("file_id", "name", "list", "title", "summary", "amount", "due_date", "action", "verdict", "kind",
-               "task_id", "related", "steps", "brain", "filed_at")
+               "reminder", "copy_name", "related", "steps", "brain", "filed_at")
 
 
 def internal_key():
@@ -191,6 +191,7 @@ def make_handler(ws):
 
 
 def serve(ws):
+    internal_key()
     try:
         ws.layout()
         ws.ensure_webhook()

@@ -1,4 +1,10 @@
-"""Box, through the Sprites Box connector."""
+"""Box, through the Sprites Box connector.
+
+The connector forwards reads, downloads, folder creation and uploads (new files
+and new versions). It does not forward deletes, moves, comments, tasks, sharing
+or webhooks, so Elfred is non-destructive by construction: he never moves or
+deletes your originals, he files tidy renamed copies and writes his own notes.
+"""
 import json
 import uuid
 
@@ -54,41 +60,6 @@ class Box:
     def download(self, file_id):
         return self.call("GET", f"/2.0/files/{file_id}/content", raw=True, timeout=120)
 
-    def move(self, file_id, folder_id, new_name=None):
-        body = {"parent": {"id": folder_id}}
-        if new_name:
-            body["name"] = new_name
-        status, data, _ = gateway.request("PUT", self.base + f"/2.0/files/{file_id}", body)
-        return status, data
-
-    def _emoji_safe(self, method, path, body, text_key):
-        """Try with emoji first (they make Elfred Elfred); retry BMP-only if Box refuses."""
-        try:
-            return self.call(method, path, body)
-        except BoxError as e:
-            if " 400 " not in str(e):
-                raise
-            body = dict(body, **{text_key: bmp(body[text_key])})
-            return self.call(method, path, body)
-
-    def annotate(self, file_id, description=None, tags=None):
-        body = {"description": (description or "")[:256]}
-        if tags is not None:
-            body["tags"] = [bmp(t) for t in tags[:10] if bmp(t)]
-        return self._emoji_safe("PUT", f"/2.0/files/{file_id}?fields=id", body, "description")
-
-    def comment(self, file_id, message):
-        return self._emoji_safe("POST", "/2.0/comments", {"item": {"type": "file", "id": file_id},
-                                                          "message": message[:1000]}, "message")
-
-    def task(self, file_id, message, due_at_iso, assignee_id=None):
-        t = self._emoji_safe("POST", "/2.0/tasks", {"item": {"type": "file", "id": file_id}, "action": "complete",
-                                                    "message": message[:250], "due_at": due_at_iso}, "message")
-        if assignee_id:
-            self.call("POST", "/2.0/task_assignments", {"task": {"type": "task", "id": t["id"]},
-                                                        "assign_to": {"id": assignee_id}})
-        return t["id"]
-
     def upload(self, name, content, parent_id, replace_file_id=None):
         """Multipart upload; Box wants the attributes part before the file part."""
         boundary = "elfred" + uuid.uuid4().hex
@@ -108,16 +79,3 @@ class Box:
             if isinstance(conflict, dict) and conflict.get("id"):
                 return self.upload(name, content, parent_id, replace_file_id=conflict["id"])
         raise BoxError(f"upload {name!r} -> {status} {str(data)[:200]}")
-
-    # ---- webhooks (instant wake)
-    def ensure_webhook(self, folder_id, address):
-        hooks = self.call("GET", "/2.0/webhooks?limit=100").get("entries", [])
-        for h in hooks:
-            if h.get("target", {}).get("id") == folder_id and h.get("address") == address:
-                return h["id"]
-        status, data, _ = gateway.request("POST", self.base + "/2.0/webhooks", {
-            "target": {"id": folder_id, "type": "folder"}, "address": address,
-            "triggers": ["FILE.UPLOADED"]})
-        if status in (200, 201):
-            return data["id"]
-        raise BoxError(f"webhook -> {status} {str(data)[:200]}")

@@ -18,7 +18,7 @@ def scroll_markdown(items, now=None):
     for i in naughty:
         due = f" \u2014 due **{i['due_date']}**" if i["due_date"] else ""
         amt = f" \u2014 {i['amount']}" if i["amount"] else ""
-        task = " \u23F0 Box task" if i.get("task_id") else ""
+        task = f" \u23F0 reminder {i['reminder']['due']}" if i.get("reminder") else ""
         lines.append(f"- **{i['title']}**{amt}{due}.{task} {i['action'] or ''}".rstrip())
     if not naughty:
         lines.append("- Nothing naughty. Suspicious.")
@@ -28,6 +28,30 @@ def scroll_markdown(items, now=None):
     lines += ["", "---", "Drop anything into **North Pole Inbox** (photo, PDF, voice memo, note). "
               "Elfred wakes up, reads it, files it and tells you what matters."]
     return "\n".join(lines) + "\n"
+
+
+def ics_calendar(items, now=None):
+    """Reminders as an iCalendar file: open it from Box and they land in your calendar."""
+    now = now or dt.datetime.now(dt.timezone.utc)
+    stamp = now.strftime("%Y%m%dT%H%M%SZ")
+
+    def esc(t):
+        return str(t).replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\n", " ")
+
+    out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Elfred//North Pole Inbox//EN",
+           "X-WR-CALNAME:Elfred Reminders", "CALSCALE:GREGORIAN"]
+    for i in items:
+        r = i.get("reminder")
+        if not r:
+            continue
+        day = r["due"].replace("-", "")
+        out += ["BEGIN:VEVENT", f"UID:elfred-{i['file_id']}@north-pole", f"DTSTAMP:{stamp}",
+                f"DTSTART;VALUE=DATE:{day}", f"SUMMARY:{esc(config.EMOJI.get(i['list'], ''))} {esc(r['message'])}",
+                f"DESCRIPTION:{esc(i['title'])} {esc(i.get('amount') or '')} - {esc(i.get('verdict') or '')}",
+                "BEGIN:VALARM", "ACTION:DISPLAY", "TRIGGER:-P1D", f"DESCRIPTION:{esc(r['message'])}", "END:VALARM",
+                "END:VEVENT"]
+    out.append("END:VCALENDAR")
+    return "\r\n".join(out) + "\r\n"
 
 
 def radio_script(brain, items):

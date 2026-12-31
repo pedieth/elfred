@@ -181,7 +181,7 @@ footer a{color:var(--gold)}
     <h2>🛷 How Elfred works</h2>
     <div class="how">
       <div><b>📥</b>A letter lands in Box. The sleeping Sprite wakes on your visit, on the bell, or on its 10-minute rounds (a Sprite automation).</div>
-      <div><b>🧠</b>A tool-calling agent (Llama 4 Scout, which can also <i>see</i>) recalls related letters, files it, sets a Box task, leaves a verdict.</div>
+      <div><b>🧠</b>A tool-calling agent (Llama 4 Scout, which can also <i>see</i>) recalls related letters, files a tidy renamed copy, sets reminders (an .ics in Box), leaves a verdict. Originals are never moved or deleted.</div>
       <div><b>🔐</b>Box and Workers AI are <b>Sprites connectors</b>: the keys stay in Fly.io, never on the Sprite.</div>
       <div><b>📻</b>Every morning a Sprite automation wakes him to post the Scroll, Elf Radio and a fresh ugly sweater to Box.</div>
     </div>
@@ -198,7 +198,7 @@ function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";cl
 function ago(ts){const s=Math.max(1,Math.round(Date.now()/1000-ts));return s<60?s+"s":s<3600?Math.round(s/60)+"m":Math.round(s/3600)+"h"}
 function card(i,n){
   const chips=[i.amount&&`<span class="chip">💰 ${esc(i.amount)}</span>`,i.due_date&&`<span class="chip due">📅 ${esc(i.due_date)}</span>`,
-    i.task_id&&`<span class="chip task">⏰ Box task</span>`,(i.related||[]).length&&`<span class="chip rel">🔗 seen before</span>`,
+    i.reminder&&`<span class="chip task">⏰ ${esc(i.reminder.due)}</span>`,(i.related||[]).length&&`<span class="chip rel">🔗 seen before</span>`,
     `<span class="chip">${{photo:"📸",voice:"🎙️",pdf:"📄",doc:"📝",text:"✉️"}[i.kind]||"📦"} ${esc(i.kind)}</span>`].filter(Boolean).join("");
   const trail=(i.steps||[]).map(s=>`<div>${esc(s.icon)} ${esc(s.msg)}</div>`).join("");
   const r=((n*37)%5-2)*0.8;
@@ -206,7 +206,7 @@ function card(i,n){
    <span class="stamp">${{naughty:"COAL",nice:"NICE!",workshop:"TO DO"}[i.list]}</span>
    <h4>${esc(i.title)}</h4><div class="meta">${chips}</div>
    <div>${esc(i.summary)}</div><div class="verdict">“${esc(i.verdict)}”</div>
-   <div class="trail"><b>Thought trail</b> (${esc(i.brain)}) · ${esc(i.name)}${trail}</div></div>`}
+   <div class="trail"><b>Thought trail</b> (${esc(i.brain)}) · original: ${esc(i.name)}${trail}</div></div>`}
 function render(s){
   for(const k of ["naughty","nice","workshop"]){
     const items=s.items.filter(i=>i.list===k);

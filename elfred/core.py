@@ -56,7 +56,10 @@ class Workshop:
     # ---- sweeping
     def pending(self):
         lay = self.layout()
-        return [f for f in self.box.list_files(lay["root"]) if f["name"] != config.SCROLL_NAME]
+        own = (config.SCROLL_NAME, config.ICS_NAME)
+        return [f for f in self.box.list_files(lay["root"])
+                if f["name"] not in own and not self.store.known(f["id"])
+                and (self.store.get("fail:" + f["id"]) or 0) < 2]
 
     def sweep(self, reason="manual"):
         if not self.sweep_lock.acquire(blocking=False):
@@ -68,8 +71,20 @@ class Workshop:
             self.store.put("last_sweep", time.time())
             if not todo:
                 return 0
+            return self._sweep(lay, todo, reason)
+        except Exception as e:
+            self.store.event("warn", f"Sweep stumbled: {str(e)[:120]}")
+            traceback.print_exc()
+            return 0
+        finally:
+            self.busy = None
+            self.sweep_lock.release()
+
+    def _sweep(self, lay, todo, reason):
+        done = 0
+        for _round in range(3):  # letters that arrive mid-sweep are picked up in the same wake-up
             self.store.event("wake", f"\u2744\uFE0F Woke up ({reason}): {len(todo)} new letter{'s' * (len(todo) != 1)}")
-            if self.checkpoints:
+            if self.checkpoints and _round == 0:
                 self.busy = "shaking a snow globe"
                 snowglobe.shake(f"before sorting {len(todo)} letter(s)")
                 self.store.event("globe", "\U0001F52E Shook a snow globe (Sprite checkpoint) so this sweep can be undone")
@@ -80,20 +95,24 @@ class Workshop:
                     elf.handle(item)
                     done += 1
                 except Exception as e:
+                    self.store.put("fail:" + item["id"], (self.store.get("fail:" + item["id"]) or 0) + 1)
                     self.store.event("warn", f"Could not handle \u201c{item['name']}\u201d ({str(e)[:80]})")
                     traceback.print_exc()
-            self.busy = "updating the Scroll"
-            from .report import scroll_markdown
-            self.box.upload(config.SCROLL_NAME, scroll_markdown(self.store.items()).encode(), lay["root"])
-            self.store.event("scroll", f"\U0001F4DC Updated Elfred's Scroll in Box ({done} filed)")
-            return done
-        except Exception as e:
-            self.store.event("warn", f"Sweep stumbled: {str(e)[:120]}")
-            traceback.print_exc()
-            return done
-        finally:
-            self.busy = None
-            self.sweep_lock.release()
+            todo = self.pending()[: config.FILES_PER_SWEEP]
+            if not todo:
+                break
+            reason = "more letters arrived"
+        self.busy = "updating the Scroll"
+        from .report import ics_calendar, scroll_markdown
+        items = self.store.items()
+        self.box.upload(config.SCROLL_NAME, scroll_markdown(items).encode(), lay["root"])
+        n = sum(1 for i in items if i.get("reminder"))
+        if n:
+            self.box.upload(config.ICS_NAME, ics_calendar(items).encode(), lay["root"])
+        self.store.event("scroll", f"\U0001F4DC Updated Elfred's Scroll" + (f" and {config.ICS_NAME} ({n} reminders)" if n else "")
+                         + f" in Box ({done} filed)")
+        self.store.put("last_sweep", time.time())
+        return done
 
     def sweep_async(self, reason):
         threading.Thread(target=self.sweep, args=(reason,), daemon=True).start()

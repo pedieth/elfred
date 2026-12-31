@@ -16,7 +16,8 @@ from .brain import cosine
 from .reader import read
 
 PERSONA = """You are Elfred, Head Elf of Paperwork (Third Class) at the North Pole, the personal
-paperwork agent of one human. You live on a Fly.io Sprite and work inside their Box account.
+paperwork agent of one human. You live on a Fly.io Sprite and work inside their Box account
+(you file tidy renamed copies; you never move or delete originals).
 You are fussy, theatrical and wear a hideous sweater, but you are precise and genuinely useful.
 
 Today is {today}. A new letter landed in the "North Pole Inbox". Handle it completely:
@@ -42,7 +43,7 @@ TOOLS = [
             "required": ["query"]}}},
     {"type": "function", "function": {
         "name": "file_on_list",
-        "description": "File this letter on a list in Box and record what it is.",
+        "description": "File a tidy, renamed copy of this letter on a list in Box and record what it is.",
         "parameters": {"type": "object", "properties": {
             "list": {"type": "string", "enum": ["naughty", "nice", "workshop"]},
             "title": {"type": "string", "description": "short human title, max 8 words"},
@@ -54,13 +55,13 @@ TOOLS = [
             "required": ["list", "title", "summary"]}}},
     {"type": "function", "function": {
         "name": "create_reminder",
-        "description": "Create a Box task on this letter, assigned to the human, due on a date.",
+        "description": "Add a dated reminder for the human (goes into the Elfred Reminders calendar file in Box).",
         "parameters": {"type": "object", "properties": {
             "message": {"type": "string"}, "due_date": {"type": "string", "description": "YYYY-MM-DD"}},
             "required": ["message", "due_date"]}}},
     {"type": "function", "function": {
         "name": "leave_verdict",
-        "description": "Leave Elfred's verdict as a Box comment on this letter.",
+        "description": "Leave Elfred's verdict for the human (shown in the Scroll and on Elfred's page).",
         "parameters": {"type": "object", "properties": {"verdict": {"type": "string"}},
                        "required": ["verdict"]}}},
     {"type": "function", "function": {
@@ -100,7 +101,9 @@ class Letter:
         self.text = ""
         self.image = None
         self.filed = None
-        self.task_id = None
+        self.reminder = None
+        self.copy_name = None
+        self.content = b""
         self.verdict = ""
         self.related = []
         self.steps = []
@@ -135,19 +138,14 @@ class Elfred:
         tags = [re.sub(r"[^\w-]", "", str(t))[:20] for t in (args.get("tags") or []) if str(t).strip()]
         filed = {"list": lst, "title": clip(args.get("title"), 80) or L.name, "summary": clip(args.get("summary"), 240),
                  "amount": clip(args.get("amount"), 40), "due_date": clean_date(args.get("due_date")),
-                 "action": clip(args.get("action"), 120), "tags": ["elfred", lst] + tags[:5]}
-        self._move(L, lst)
-        try:
-            desc = f"{config.EMOJI[lst]} {filed['summary']}" + (f" Due {filed['due_date']}." if filed["due_date"] else "")
-            self.box.annotate(L.file_id, description=desc, tags=filed["tags"])
-        except Exception as e:
-            L.step("\u26A0\uFE0F", f"Could not tag in Box ({str(e)[:60]})")
+                 "action": clip(args.get("action"), 120), "tags": [lst] + tags[:5]}
         L.filed = filed
-        L.step(config.EMOJI[lst], f"Filed on the {config.LISTS[lst]} as \u201c{filed['title']}\u201d")
-        return {"ok": True}
+        L.copy_name = self._file_copy(L, filed)
+        L.step(config.EMOJI[lst], f"Filed on the {config.LISTS[lst]}: Box \u203a {config.LISTS[lst]} \u203a {L.copy_name or '(copy failed)'}")
+        return {"ok": True, "box_copy": L.copy_name}
 
     def t_remind(self, L, args):
-        if L.task_id:
+        if L.reminder:
             return {"error": "a reminder already exists"}
         due = clean_date(args.get("due_date"))
         if not due:
@@ -156,19 +154,13 @@ class Elfred:
         if d > today() + dt.timedelta(days=400):
             return {"error": "too far in the future"}
         msg = clip(args.get("message"), 200) or "Deal with this"
-        when = max(d, today() + dt.timedelta(days=1))
         if d < today():
             msg = f"OVERDUE since {due}: {msg}"
-        try:
-            me = self.store.get("me", {}).get("id")
-            L.task_id = self.box.task(L.file_id, msg, f"{when.isoformat()}T17:00:00Z", me)
-        except Exception as e:
-            L.step("\u26A0\uFE0F", f"Box task failed ({str(e)[:60]})")
-            return {"error": "could not create the task"}
+        L.reminder = {"due": due, "message": msg}
         if L.filed and not L.filed["due_date"]:
             L.filed["due_date"] = due
-        L.step("\u23F0", f"Box task: \u201c{clip(msg, 70)}\u201d due {due}")
-        return {"ok": True, "task_id": L.task_id}
+        L.step("\u23F0", f"Reminder \u201c{clip(msg, 70)}\u201d for {due} (added to {config.ICS_NAME} in Box)")
+        return {"ok": True}
 
     def t_verdict(self, L, verdict):
         if L.verdict:
@@ -177,22 +169,25 @@ class Elfred:
         if not verdict:
             return {"error": "empty verdict"}
         L.verdict = verdict
-        try:
-            self.box.comment(L.file_id, f"{verdict}\n\u2014 Elfred \U0001F9DD, your North Pole Inbox elf")
-        except Exception as e:
-            L.step("\u26A0\uFE0F", f"Comment failed ({str(e)[:60]})")
         L.step("\U0001F4AC", f"Verdict: {clip(verdict, 110)}")
         return {"ok": True}
 
     # ------------------------------------------------------------ plumbing
-    def _move(self, L, lst):
-        status, data = self.box.move(L.file_id, self.layout[lst])
-        if status == 409:
-            stem, dot, ext = L.name.rpartition(".")
-            new = f"{stem} ({L.file_id[-4:]}).{ext}" if dot else f"{L.name} ({L.file_id[-4:]})"
-            status, data = self.box.move(L.file_id, self.layout[lst], new)
-        if status != 200:
-            L.step("\u26A0\uFE0F", f"Box move returned {status}")
+    def _file_copy(self, L, f):
+        """Box connectors cannot move or delete, so Elfred files a tidy, renamed copy and leaves the original."""
+        if not L.content:
+            return None
+        ext = L.name.rsplit(".", 1)[-1] if "." in L.name else "bin"
+        bits = [f["due_date"] or today().isoformat(), f["title"]]
+        if f["amount"]:
+            bits.append(f["amount"])
+        name = re.sub(r"[\\/:*?\"<>|]+", "-", " \u00b7 ".join(bits))[:110].strip(" .") + f".{ext}"
+        try:
+            self.box.upload(name, L.content, self.layout[f["list"]])
+            return name
+        except Exception as e:
+            L.step("\u26A0\uFE0F", f"Could not file the copy ({str(e)[:60]})")
+            return None
 
     def search(self, query, exclude=None, k=3):
         items = [i for i in self.store.items() if i["file_id"] != exclude]
@@ -283,13 +278,12 @@ class Elfred:
     def handle(self, item):
         L = Letter(item)
         self.emit("letter", f"\U0001F4EC New letter: \u201c{L.name}\u201d")
-        content = b""
         if int(item.get("size") or 0) <= config.MAX_READ_BYTES:
             try:
-                content = self.box.download(L.file_id)
+                L.content = self.box.download(L.file_id)
             except Exception as e:
                 L.step("\u26A0\uFE0F", f"Could not download ({str(e)[:60]})")
-        got = read(L.name, content, self.brain) if content else {"kind": "other", "text": "", "image": None}
+        got = read(L.name, L.content, self.brain) if L.content else {"kind": "other", "text": "", "image": None}
         L.kind, L.text, L.image = got["kind"], got["text"], got["image"]
         how = {"photo": "Looked at the picture (vision + OCR)", "voice": "Listened to the voice memo (Whisper)",
                "pdf": "Read the PDF", "doc": "Read the Word file", "text": "Read the letter"}.get(L.kind, "Peeked at it")
@@ -303,7 +297,7 @@ class Elfred:
         if not L.filed:
             self.t_file(L, self.rule_of_thumb(L))
             L.brain_mode = "rules" if L.brain_mode == "rules" else "agent+rails"
-        if L.filed["list"] == "naughty" and L.filed["due_date"] and not L.task_id:
+        if L.filed["list"] == "naughty" and L.filed["due_date"] and not L.reminder:
             self.t_remind(L, {"message": L.filed["action"] or f"Deal with {L.filed['title']}",
                               "due_date": L.filed["due_date"]})
         if not L.verdict:
@@ -318,7 +312,7 @@ class Elfred:
             self.t_verdict(L, " ".join(bits))
         self.remember(L)
         self.emit("filed", f"{config.EMOJI[L.filed['list']]} \u201c{L.filed['title']}\u201d \u2192 "
-                           f"{config.LISTS[L.filed['list']]}" + (" + Box task" if L.task_id else ""))
+                           f"{config.LISTS[L.filed['list']]}" + (f" \u23F0 {L.reminder['due']}" if L.reminder else ""))
         return L
 
     def remember(self, L):
@@ -330,7 +324,8 @@ class Elfred:
             pass
         self.store.save_item({"file_id": L.file_id, "name": L.name, "list": f["list"], "title": f["title"],
                               "summary": f["summary"], "amount": f["amount"], "due_date": f["due_date"],
-                              "action": f["action"], "verdict": L.verdict, "kind": L.kind, "task_id": L.task_id,
+                              "action": f["action"], "verdict": L.verdict, "kind": L.kind,
+                              "reminder": L.reminder, "copy_name": L.copy_name,
                               "related": L.related, "excerpt": L.text[:1500], "embedding": vec,
                               "steps": L.steps, "brain": L.brain_mode, "filed_at": time.time()})
 

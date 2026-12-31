@@ -8,9 +8,6 @@ class FakeBox:
     def __init__(self):
         self.folders = {"0": {"name": "All Files", "parent": None}}
         self.files = {}      # id -> {name, parent, content, description, tags}
-        self.comments = []   # (file_id, message)
-        self.tasks = []      # (file_id, message, due_at, assignee)
-        self.hooks = []
         self.calls = []
 
     def ensure_folder(self, name, parent_id):
@@ -37,37 +34,16 @@ class FakeBox:
         self.calls.append(("download", file_id))
         return self.files[file_id]["content"]
 
-    def move(self, file_id, folder_id, new_name=None):
-        self.calls.append(("move", file_id, folder_id))
-        f = self.files[file_id]
-        name = new_name or f["name"]
-        if any(v["name"] == name and v["parent"] == folder_id for k, v in self.files.items() if k != file_id):
-            return 409, {}
-        f["parent"], f["name"] = folder_id, name
-        return 200, {"id": file_id}
-
-    def annotate(self, file_id, description=None, tags=None):
-        self.files[file_id]["description"] = description
-        self.files[file_id]["tags"] = tags
-        return {"id": file_id}
-
-    def comment(self, file_id, message):
-        self.comments.append((file_id, message))
-
-    def task(self, file_id, message, due_at_iso, assignee_id=None):
-        self.tasks.append((file_id, message, due_at_iso, assignee_id))
-        return f"t{len(self.tasks)}"
-
     def upload(self, name, content, parent_id, replace_file_id=None):
+        self.calls.append(("upload", name, parent_id))
         for k, v in self.files.items():
             if v["name"] == name and v["parent"] == parent_id:
                 v["content"] = content
                 return k
         return self.add_file(name, content, parent_id)
 
-    def ensure_webhook(self, folder_id, address):
-        self.hooks.append((folder_id, address))
-        return "h1"
+    def in_folder(self, folder_id):
+        return {v["name"]: v for v in self.files.values() if v["parent"] == folder_id}
 
 
 class FakeBrain:

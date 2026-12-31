@@ -15,7 +15,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS items (
   file_id TEXT PRIMARY KEY, name TEXT, list TEXT, title TEXT, summary TEXT,
   amount TEXT, due_date TEXT, action TEXT, verdict TEXT, kind TEXT,
-  task_id TEXT, related TEXT, excerpt TEXT, embedding TEXT, steps TEXT,
+  reminder TEXT, copy_name TEXT, related TEXT, excerpt TEXT, embedding TEXT, steps TEXT,
   brain TEXT, filed_at REAL);
 CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY AUTOINCREMENT, at REAL, kind TEXT, msg TEXT);
 CREATE TABLE IF NOT EXISTS kv (k TEXT PRIMARY KEY, v TEXT);
@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS reports (id INTEGER PRIMARY KEY AUTOINCREMENT, at REA
 """
 
 ITEM_FIELDS = ("file_id", "name", "list", "title", "summary", "amount", "due_date", "action", "verdict",
-               "kind", "task_id", "related", "excerpt", "embedding", "steps", "brain", "filed_at")
+               "kind", "reminder", "copy_name", "related", "excerpt", "embedding", "steps", "brain", "filed_at")
 
 
 class Store:
@@ -53,7 +53,7 @@ class Store:
     # ---- items
     def save_item(self, item):
         row = {f: item.get(f) for f in ITEM_FIELDS}
-        for f in ("related", "embedding", "steps"):
+        for f in ("related", "embedding", "steps", "reminder"):
             if not isinstance(row[f], str) and row[f] is not None:
                 row[f] = json.dumps(row[f])
         row["filed_at"] = row["filed_at"] or time.time()
@@ -68,8 +68,8 @@ class Store:
         out = []
         for r in rows:
             d = dict(r)
-            for f in ("related", "embedding", "steps"):
-                d[f] = json.loads(d[f]) if d[f] else ([] if f != "embedding" else None)
+            for f in ("related", "embedding", "steps", "reminder"):
+                d[f] = json.loads(d[f]) if d[f] else ([] if f in ("related", "steps") else None)
             out.append(d)
         return out
 
