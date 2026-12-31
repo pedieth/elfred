@@ -175,6 +175,7 @@ class ServerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         from elfred.server import make_handler
+        config.DATA_DIR = tempfile.mkdtemp()
         cls.ws = workshop(FakeBrain())
         cls.ws.layout()
         cls.srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(cls.ws))
@@ -225,6 +226,17 @@ class ServerTests(unittest.TestCase):
             self.assertEqual(code, 200)
         hooks = [e for e in self.ws.store.events(0, 300) if e["kind"] == "hook"]
         self.assertLessEqual(len(hooks), config.HOOKS_PER_MIN)
+
+    def test_internal_routes_refuse_forwarded_requests(self):
+        req = urllib.request.Request(self.url + "/internal/sweep", data=b"{}", headers={"X-Forwarded-For": "1.2.3.4"})
+        with self.assertRaises(urllib.error.HTTPError) as cm:
+            urllib.request.urlopen(req)
+        self.assertEqual(cm.exception.code, 404)
+        self.assertEqual(self.post("/internal/sweep", {})[0], 404)          # no key
+        from elfred.server import internal_key
+        req = urllib.request.Request(self.url + "/internal/sweep", data=b"{}", headers={"X-Elfred-Key": internal_key()})
+        with urllib.request.urlopen(req) as r:
+            self.assertEqual(r.status, 200)
 
     def test_ask_needs_a_question(self):
         self.assertEqual(self.post("/api/ask", {"q": "  "})[0], 400)

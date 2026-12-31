@@ -1,5 +1,7 @@
 """Elfred's front door: the sweater page, a small JSON API and the Box webhook."""
 import base64
+import hmac
+import secrets
 import binascii
 import json
 import os
@@ -16,6 +18,18 @@ from .reader import ext_of
 STATIC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "static")
 PUBLIC_ITEM = ("file_id", "name", "list", "title", "summary", "amount", "due_date", "action", "verdict", "kind",
                "task_id", "related", "steps", "brain", "filed_at")
+
+
+def internal_key():
+    """A random key on the Sprite's disk that only local automations read."""
+    p = os.path.join(config.DATA_DIR, "internal.key")
+    if not os.path.exists(p):
+        os.makedirs(config.DATA_DIR, exist_ok=True)
+        fd = os.open(p, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        with os.fdopen(fd, "w") as f:
+            f.write(secrets.token_hex(24))
+    with open(p) as f:
+        return f.read().strip()
 
 
 class Shelf:
@@ -109,13 +123,26 @@ def make_handler(ws):
         def do_POST(self):
             path = urllib.parse.urlparse(self.path).path
             try:
-                if path == "/hooks/box":
+                if path in ("/internal/sweep", "/internal/report"):
+                    # Only the Sprite itself (its automations) may call these; they run synchronously
+                    # so the automation keeps the Sprite awake until the work is done.
+                    local = self.client_address[0] in ("127.0.0.1", "::1") and not (
+                        self.headers.get("Fly-Client-IP") or self.headers.get("X-Forwarded-For")) and \
+                        hmac.compare_digest(self.headers.get("X-Elfred-Key", ""), internal_key())
+                    if not local:
+                        return self.send(404, {"error": "not found"})
+                    if path == "/internal/sweep":
+                        return self.send(200, {"filed": ws.sweep("Sprite automation")})
+                    ws.sweep("morning report")
+                    r = ws.report() or {}
+                    return self.send(200, {"script": r.get("script")})
+                if path in ("/hooks/box", "/hooks/wake"):
                     # Box webhook = a wake-up ping. The payload is not trusted; Elfred just re-lists the inbox.
                     n = int(self.headers.get("Content-Length") or 0)
                     self.rfile.read(min(n, 65536))
                     if ws.store.allow("hook", config.HOOKS_PER_MIN, 60):
-                        ws.store.event("hook", "\U0001F514 Box rang the doorbell (webhook): Sprite woke instantly")
-                        ws.sweep_async("Box webhook")
+                        ws.store.event("hook", "\U0001F514 Someone rang the doorbell (webhook): the Sprite woke up")
+                        ws.sweep_async("webhook")
                     return self.send(200, {"ok": True})
                 if path == "/api/wake":
                     if time.time() - (ws.store.get("last_sweep") or 0) < config.SWEEP_COOLDOWN:

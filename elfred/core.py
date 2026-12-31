@@ -43,7 +43,8 @@ class Workshop:
         return lay
 
     def ensure_webhook(self):
-        if not config.PUBLIC_URL or self.store.get("webhook_for") == config.PUBLIC_URL:
+        # The Sprites Box connector does not expose /2.0/webhooks today, so this is opt-in.
+        if not config.BOX_WEBHOOK or not config.PUBLIC_URL or self.store.get("webhook_for") == config.PUBLIC_URL:
             return
         try:
             hid = self.box.ensure_webhook(self.layout()["root"], config.PUBLIC_URL.rstrip("/") + "/hooks/box")
