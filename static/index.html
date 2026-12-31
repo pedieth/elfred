@@ -9,6 +9,7 @@
 <style>
 :root{--red:#c8102e;--green:#0b6b2e;--gold:#ffd23f;--cream:#fff6e0;--ink:#2a0d0d;--snow:#fff}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{font-family:"Comic Sans MS","Comic Neue","Chalkboard SE",cursive,sans-serif;color:var(--ink);
   background-color:var(--red);
@@ -105,7 +106,7 @@ audio{width:100%;margin-top:10px}
 .how{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 @media(max-width:860px){.how{grid-template-columns:1fr 1fr}}
 .how div{background:#fff;border:3px solid #000;border-radius:16px;padding:12px;text-align:center}
-.how b{display:block;font-size:30px}
+.how .ic{display:block;font-size:30px}
 footer{text-align:center;color:#fff;padding:20px;text-shadow:2px 2px 0 #000}
 footer a{color:var(--gold)}
 #snow{position:fixed;inset:0;pointer-events:none;z-index:5}
@@ -183,10 +184,10 @@ footer a{color:var(--gold)}
   <section class="panel"><span class="pom"></span>
     <h2>🛷 How Elfred works</h2>
     <div class="how">
-      <div><b>📥</b>A letter lands in Box. The sleeping Sprite wakes on your visit, on the bell, or on its 10-minute rounds (a Sprite automation).</div>
-      <div><b>🧠</b>A tool-calling agent (Llama 4 Scout, which can also <i>see</i>) recalls related letters, files a tidy renamed copy, sets reminders (an .ics in Box), leaves a verdict. Originals are never moved or deleted.</div>
-      <div><b>🔐</b>Box and Workers AI are <b>Sprites connectors</b>: the keys stay in Fly.io, never on the Sprite.</div>
-      <div><b>📻</b>Every morning a Sprite automation wakes him to post the Scroll, Elf Radio and a fresh ugly sweater to Box.</div>
+      <div><span class="ic">📥</span>A letter lands in Box. The sleeping Sprite wakes on your visit, on the bell, or on its 10-minute rounds (a Sprite automation).</div>
+      <div><span class="ic">🧠</span>A tool-calling agent (Llama 4 Scout, which can also <i>see</i>) recalls related letters, files a tidy renamed copy, sets reminders (an .ics in Box), leaves a verdict. Originals are never moved or deleted.</div>
+      <div><span class="ic">🔐</span>Box and Workers AI are <b>Sprites connectors</b>: the keys stay in Fly.io, never on the Sprite.</div>
+      <div><span class="ic">📻</span>Every morning a Sprite automation wakes him to post the Scroll, Elf Radio and a fresh ugly sweater to Box.</div>
     </div>
   </section>
 </main>
@@ -200,7 +201,7 @@ let lastEvent=0, open=new Set();
 function toast(t){const e=$("#toast");e.textContent=t;e.style.display="block";clearTimeout(e._t);e._t=setTimeout(()=>e.style.display="none",3500)}
 function ago(ts){const s=Math.max(1,Math.round(Date.now()/1000-ts));return s<60?s+"s":s<3600?Math.round(s/60)+"m":Math.round(s/3600)+"h"}
 function card(i,n){
-  const chips=[i.amount&&`<span class="chip">💰 ${esc(i.amount)}</span>`,i.due_date&&`<span class="chip due">📅 ${esc(i.due_date)}</span>`,
+  const chips=[i.amount&&`<span class="chip">💰 ${esc(i.amount)}</span>`,!i.reminder&&i.due_date&&`<span class="chip due">📅 ${esc(i.due_date)}</span>`,
     i.reminder&&`<span class="chip task">⏰ ${esc(i.reminder.due)}</span>`,(i.related||[]).length&&`<span class="chip rel">🔗 seen before</span>`,
     `<span class="chip">${{photo:"📸",voice:"🎙️",pdf:"📄",doc:"📝",text:"✉️"}[i.kind]||"📦"} ${esc(i.kind)}</span>`].filter(Boolean).join("");
   const trail=(i.steps||[]).map(s=>`<div>${esc(s.icon)} ${esc(s.msg)}</div>`).join("");
