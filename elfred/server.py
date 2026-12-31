@@ -158,7 +158,7 @@ def make_handler(ws):
                     try:
                         return self.send(200, {"answer": ws.ask(q)})
                     except Exception:
-                        return self.send(503, {"error": "Elfred's brain-sled is snowed in. Try again soon."})
+                        return self.send(503, {"error": "Elfred's AI elves are asleep until their daily free quota resets (00:00 UTC). Ask again then. Tip: he answers questions about the letters in your North Pole Inbox."})
                 if path == "/api/letter":
                     d = self.body_json(config.MAX_UPLOAD_BYTES * 2)
                     name = re.sub(r"[^\w .()\-]", "_", str(d.get("name", "")))[:80].strip(" .") or "letter.txt"
